@@ -1,0 +1,64 @@
+schema_version: repo-map.v1
+commit: 4f2cf1a                      # repo commit this map describes; a mismatch flags a stale map
+
+protected:                           # paths the coding agent must not edit
+  - .codex/
+  - docs/prd.md
+  - docs/ard.md
+
+layers:
+  backend:
+    backend/api/__init__.py: "Package marker for the FastAPI application modules."
+    backend/api/credential_check.py: "Credential-check router: check_credentials() validates POST /api/credential-check JSON and returns a no-store boolean verdict or sanitized error; reject_trailing_slash() rejects the alternate path without redirecting."
+    backend/api/main.py: "FastAPI ASGI app; lifespan() loads runtime credentials, health() serves GET /api/health, and PreviewSettings controls opt-in OpenAPI docs. Registers the check router and mounts the built site when present."
+    backend/api/runtime_config.py: "RuntimeCredentials.load() requires TEST_LOGIN_ENVIRONMENT=internal-test and the TEST_LOGIN_EXPECTED_EMAIL and TEST_LOGIN_EXPECTED_PASSWORD bindings; is_blank() mirrors JavaScript trim, and matches() compares the original strings."
+    backend/api/site.py: "mount_built_site() conditionally serves the packaged Vite index at GET/HEAD / and static files under /assets without taking over API paths."
+
+  frontend:
+    frontend/index.html: "Vite HTML entry; sets the initial light theme and page metadata, provides the React root and noscript message, and loads main.jsx."
+    frontend/src/components/VerificationPanel.jsx: "VerificationPanel renders the informational illustration and copy; Icon provides shared inline SVG icons."
+    frontend/src/main.jsx: "React bootstrap; imports the login stylesheet and mounts TestLogin in StrictMode."
+    frontend/src/pages/TestLogin.jsx: "TestLogin renders the theme toggle and credential form; CredentialField shows accessible field feedback, and handleSubmit() validates blanks, checks the raw pair, and ignores stale results."
+    frontend/src/services/credentialCheck.js: "credentialCheck() posts to same-origin /api/credential-check with abort and no-store options, accepts only the expected verdict or blank-fields response, and throws on other replies."
+    frontend/src/styles/test-login.css: "Login UI styles; defines local font imports, light/dark theme tokens, responsive form and verification panel layouts, and focus and result states."
+
+  tests:
+    backend/test_credential_check.py: "Async API tests for exact verdicts, ordered blank fields, sanitized invalid requests, trailing-slash rejection, and startup configuration errors."
+    backend/test_health.py: "HealthTests verifies GET /api/health returns only the successful status payload."
+    backend/test_site.py: "test_site_routes() checks packaged and unpackaged routing; test_archived_entry_point() verifies the packaged ASGI entry point with built assets and API routes."
+    backend/tests/__init__.py: "Package marker for the backend pytest modules."
+    backend/tests/test_credential_check.py: "ASGI tests for unchanged credential comparison, JavaScript-style blank detection, and sanitized malformed or non-string payload responses."
+    backend/tests/test_runtime_config.py: "ASGI lifespan tests for successful internal-test startup and safe rejection of missing, blank, or invalid runtime settings."
+    e2e/features/feat-000-foundation.feature: "FEAT-000 Gherkin scenarios for the original preview home without a credential form and the backend health response."
+    e2e/features/feat-001-test-login-page.feature: "FEAT-001 Gherkin scenarios for theme switching, same-origin checks, mismatch and blank feedback, retry, and API request validation."
+    e2e/fixtures/feat-000-foundation.seed.json: "FEAT-000 seed records and FAC mappings for the preview root heading and backend health response."
+    e2e/fixtures/feat-001-test-login-page.seed.json: "FEAT-001 synthetic scenario data; maps FACs to inputs, UI messages, and expected API statuses and bodies."
+    e2e/support/preview.ts: "Defines the frontend and backend preview URLs; loadFoundationCheck() loads the unique FEAT-000 seed record for a FAC."
+    e2e/support/test-login.ts: "Defines synthetic runtime settings and loginTags(); loginCase() and resolveInput() resolve fixtures, while loginUi() and establishAccepted() share form actions and assertions."
+    e2e/tests/feat-000/fac-001.spec.ts: "Playwright scenario for the original preview heading and absence of a visible credential form."
+    e2e/tests/feat-000/fac-002.spec.ts: "Playwright scenario for the backend preview health endpoint and its successful JSON response."
+    e2e/tests/feat-001/fac-001.spec.ts: "Playwright scenario for the credential form and a light-to-dark-to-light theme round trip that preserves inputs and the accepted result."
+    e2e/tests/feat-001/fac-002.spec.ts: "Playwright scenario for a same-origin credential POST and acceptance without navigation or sign-in."
+    e2e/tests/feat-001/fac-003.spec.ts: "Playwright scenarios for changing either credential independently and replacing success with the same generic mismatch."
+    e2e/tests/feat-001/fac-004.spec.ts: "Playwright scenarios for empty or whitespace-only input, required-field feedback, first-blank focus, and no credential POST."
+    e2e/tests/feat-001/fac-005.spec.ts: "Playwright scenario for a service failure clearing success, followed by a successful manual retry."
+    e2e/tests/feat-001/fac-006.spec.ts: "Playwright API scenarios for exact-match verdicts, blank or omitted fields, malformed JSON, and invalid field types."
+    frontend/src/pages/TestLogin.test.jsx: "Jest DOM tests for theme preservation, form validation, raw request values, stale-response handling, and retryable service errors."
+
+  config:
+    .gitignore: "Repository-wide exclusions for dependencies, build outputs, local environments and databases, caches, and validation artifacts."
+    backend/requirements.txt: "Python dependency ranges for FastAPI, pydantic-settings, Uvicorn, and HTTPX."
+    buildiq.preview.json: "BuildIQ Preview v1 manifest for frontend React and backend FastAPI, with api.main:app and /api/health for the backend."
+    e2e/.gitignore: "Playwright exclusions for reports, run results, temporary setup, dependencies, and local databases."
+    e2e/package.json: "Playwright npm project with a pinned @playwright/test dependency and the test script."
+    e2e/playwright.config.ts: "Playwright configuration for headless Chromium, traces and recordings, and local Vite and Uvicorn web servers."
+    frontend/eslint.config.js: "Flat ESLint configuration for JavaScript, React JSX and hooks, browser and Jest globals, and generated-directory exclusions."
+    frontend/package.json: "React frontend dependencies and Vite dev/build and Jest test scripts, with Babel JSX transforms and Jest jsdom and coverage settings."
+    frontend/vite.config.js: "Vite React plugin and development /api proxy; uses BACKEND_PROXY_TARGET or the local backend on port 8001."
+
+  docs:
+    README.md: "Root README identifying the logintest3 project."
+    context/repo-map.yaml: "Repository inventory grouped by layer, with the source commit and protected paths for future coding runs."
+    deploy/internal-test/README.md: "FEAT-001 internal packaging and runtime guide; documents private ingress, secret injection, release blockers, and automated and manual release gates."
+    docs/ard.md: "Architecture requirements for same-origin React and FastAPI hosting, stateless credential checking, guarded startup, platform access controls, and deployment verification."
+    docs/prd.md: "Product requirements for the internal-only test credential checker, including the tester journey, validation and feedback, and the no-sign-in scope."
