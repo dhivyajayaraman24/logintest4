@@ -1,0 +1,21 @@
+{
+  "checks": [
+    {
+      "id": "preview-root",
+      "path": "/",
+      "expectedHeading": "Internal Test Login"
+    },
+    {
+      "id": "preview-health",
+      "path": "/api/health",
+      "expectedStatus": 200,
+      "expectedResponse": {
+        "status": "ok"
+      }
+    }
+  ],
+  "scenarios": {
+    "FAC-001": ["preview-root"],
+    "FAC-002": ["preview-health"]
+  }
+}
