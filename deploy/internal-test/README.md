@@ -78,7 +78,55 @@ still applies.
 | ARC-OQ-003 | Confirm source roots and the internal build/publish job and destination. Identify the actual production contexts, workflows, artifacts/images and promotion routes. Confirm production inputs and final outputs exclude this feature's app code, routes, assets, prototype, configuration, fixtures and archive. Do not attach this recipe or archive to a production job. |
 | ARC-OQ-004 | Confirm classifications and comparison rules. Pending confirmation, expected and submitted values are Restricted and results are Internal. ECMAScript-trimmable whitespace alone counts as blank; otherwise comparison is exact, case-sensitive and untrimmed. |
 
-Through approved ingress, verify same-origin page, assets and API, approved
-health probe access, and the ARD's manual matching, nonmatching and blank
-checks without navigation or application session creation. Local smoke checks
-do not close the release blockers.
+## Required BuildIQ gates
+
+Require passing BuildIQ results for the release revision: frontend and backend
+lint, build, contract and UI regression tests, required coverage, and
+vulnerability checks at BuildIQ's configured blocking severity. Jest and pytest
+use isolated synthetic inputs, never the deployed pair. Passing these checks
+does not count as evidence for the deployed gates below.
+
+## Deployed access and data-handling gates
+
+- Through approved ingress, confirm a signed-in tester can load `/`, its actual
+  built `/assets/*`, and use `POST /api/credential-check` on the same origin.
+  Confirm both an anonymous client and a signed-in non-tester are blocked by
+  ingress for each, including direct requests to concrete asset URLs and to the
+  API. Confirm the approved private health probe still works.
+- Verify network policy and reachability from outside the approved ingress path:
+  there must be no alternate public route, host, port, or directly reachable
+  backend listener. Verify browser-to-ingress HTTPS and certificate-validated
+  ingress-to-FastAPI TLS independently; browser HTTPS alone is insufficient.
+- Inspect the actual shipped HTML, JS, CSS, source maps (if any), and extracted
+  internal package. Confirm there are no expected values, embedded comparison
+  data, prototypes, test fixtures, environment files, or other secret material.
+  During the deployed check, confirm API responses contain only the prescribed
+  verdict or safe error fields, with `Cache-Control: no-store`, no application
+  `Set-Cookie` or redirect, and no credentials in URLs or browser storage.
+- Inspect actual app and platform telemetry for the verification window,
+  including ingress and application logs, traces, exception reporting and
+  metrics. Verify there are no expected or submitted values, request/response
+  bodies, retained attempt records, outcome fields or outcome counters. Do not
+  export raw telemetry or capture request bodies as evidence.
+- Inspect the actual production build inputs, workflows and promotion rules,
+  plus final production bundles, images or archives and route manifests. Verify
+  both the test page (including assets) and the credential-check route/code are
+  excluded. A startup guard failure, absent secret or inaccessible URL alone is
+  not evidence that neither ships to production.
+
+## Manual tester gate
+
+After authorized access, use the exact pair specified by PRD-FR-001 from the
+platform-approved internal test configuration. Confirm success, then change
+only the email and confirm a mismatch. Restore the exact email, change only
+the password, and confirm a mismatch. Re-establish success before each blank
+check: blank email only, blank password only, and both blank. Confirm each
+blank input is flagged, the first blank receives focus, and no request is sent
+for a blank submission. Confirm the URL stays unchanged throughout, edits and
+subsequent results clear stale success, and no new application session is
+created or existing platform identity changed.
+
+Store only safe release sign-off (revision, approver, gate status and approved
+evidence references), never values, per-attempt outcomes, raw telemetry, or
+screenshots containing inputs. Do not release until ARC-OQ-001 through ARC-OQ-004
+are resolved and the BuildIQ, deployed verification, and manual gates pass.

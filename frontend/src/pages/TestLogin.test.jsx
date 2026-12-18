@@ -63,6 +63,7 @@ afterEach(() => {
 });
 
 /** FEAT-001, TASK-002, AC-002: verifies landmarks, skip focus and a reversible theme. */
+/** FEAT-001, TASK-004, AC-005: toggling the theme preserves both inputs and feedback. */
 test('renders one screen and toggles theme without resetting inputs or feedback', async () => {
   expect(container.querySelector('header').textContent).toContain('Internal Test Login');
   expect(container.querySelector('main h1').textContent).toBe('Test login');
@@ -121,8 +122,10 @@ test('marks every blank field without sending a request', () => {
 });
 
 /** FEAT-001, TASK-002, AC-003: verifies exact submission and replacement of prior success. */
+/** FEAT-001, TASK-004, AC-005: verifies the relative POST and same-page verdict transitions. */
 test('posts verbatim input and replaces success on mismatch or an interrupted request', async () => {
   fillFields();
+  const originalUrl = window.location.href;
   globalThis.fetch
     .mockResolvedValueOnce(response(200, { matched: true }))
     .mockResolvedValueOnce(response(200, { matched: false }))
@@ -136,8 +139,11 @@ test('posts verbatim input and replaces success on mismatch or an interrupted re
     body: JSON.stringify(sample),
     redirect: 'error',
     credentials: 'same-origin',
+    cache: 'no-store',
   }));
   expect(statusRegion().textContent).toBe('Test credentials accepted.');
+  edit('email', 'different@example.test');
+  expect(statusRegion().textContent).toBe('');
   await act(async () => submit());
   expect(statusRegion().textContent)
     .toBe('Test credentials not accepted. Check both fields and try again.');
@@ -147,9 +153,33 @@ test('posts verbatim input and replaces success on mismatch or an interrupted re
   expect(statusRegion().textContent).toBe('Could not check credentials. Try again.');
   expect(submitButton().disabled).toBe(false);
   expect(globalThis.fetch).toHaveBeenCalledTimes(4);
+  expect(window.location.href).toBe(originalUrl);
+});
+
+/** FEAT-001, TASK-004, AC-005: blanks replace success locally and focus the first blank. */
+test.each([
+  [['email'], 'email'],
+  [['password'], 'password'],
+  [['email', 'password'], 'email'],
+])('replaces success when fields %j become blank', async (blanks, firstBlank) => {
+  fillFields();
+  globalThis.fetch.mockResolvedValueOnce(response(200, { matched: true }));
+  await act(async () => submit());
+  expect(statusRegion().textContent).toBe('Test credentials accepted.');
+
+  blanks.forEach((name) => edit(name, '\u00a0\uFEFF'));
+  expect(statusRegion().textContent).toBe('');
+  act(() => submit());
+
+  expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  expect(statusRegion().textContent).toBe('Fill in the required fields and try again.');
+  expect(document.activeElement).toBe(field(firstBlank));
+  expect(field('email').hasAttribute('aria-invalid')).toBe(blanks.includes('email'));
+  expect(field('password').hasAttribute('aria-invalid')).toBe(blanks.includes('password'));
 });
 
 /** FEAT-001, TASK-002, AC-003: verifies duplicate blocking and stale-response invalidation. */
+/** FEAT-001, TASK-004, AC-005: a late response cannot overwrite a newer mismatch. */
 test('ignores an old success after an edit and a new mismatch', async () => {
   fillFields();
   let resolveOld;
@@ -173,6 +203,7 @@ test('ignores an old success after an edit and a new mismatch', async () => {
 });
 
 /** FEAT-001, TASK-002, AC-003: verifies server blank reports use the same field and focus UI. */
+/** FEAT-001, TASK-004, AC-005: a valid API blank response renders safe field feedback. */
 test('uses valid server blank-field reports as field errors', async () => {
   fillFields();
   globalThis.fetch.mockResolvedValueOnce(response(400, { code: 'BLANK_FIELDS', fields: ['password'] }));
@@ -185,14 +216,20 @@ test('uses valid server blank-field reports as field errors', async () => {
 });
 
 /** FEAT-001, TASK-002, AC-003: verifies malformed, redirected and unexpected replies fail closed. */
+/** FEAT-001, TASK-004, AC-005: missing or invalid verdicts and failed requests render safely. */
 test('shows a retryable service error for unexpected responses', async () => {
   fillFields();
   const invalidReplies = [
-    response(200, { matched: 'true' }),
+    response(200, { matched: sample.email }),
+    response(200, { matched: null }),
+    response(200, {}),
+    response(200, null),
+    response(200, { matched: true, email: sample.email }),
     response(200, { matched: true }, true),
     response(201, { matched: true }),
     response(400, { code: 'BLANK_FIELDS', fields: ['unexpected'] }),
-    { status: 200, json: async () => { throw new SyntaxError(); } },
+    response(503, { detail: sample.email }),
+    { status: 200, json: async () => { throw new SyntaxError(sample.email); } },
   ];
   for (const reply of invalidReplies) {
     globalThis.fetch.mockResolvedValueOnce(reply);
