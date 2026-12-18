@@ -1,4 +1,4 @@
-"""Expose the ASGI application for backend preview."""
+"""Expose the ASGI application for preview and internal deployment."""
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
@@ -10,6 +10,7 @@ from pydantic_settings import BaseSettings
 
 from api.credential_check import router as credential_check_router
 from api.runtime_config import RuntimeCredentials
+from api.site import mount_built_site
 
 
 class PreviewSettings(BaseSettings):
@@ -53,3 +54,6 @@ class HealthResponse(BaseModel):
 async def health() -> HealthResponse:
     """Report that the API is running."""
     return HealthResponse(status="ok")
+
+
+mount_built_site(app)
