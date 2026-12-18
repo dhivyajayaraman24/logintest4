@@ -2,17 +2,17 @@ node_modules/
 dist/
 build/
 .vite/
-.venv/
-venv/
+.cache/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
-.mypy_cache/
+.venv/
+venv/
 coverage/
-htmlcov/
 .coverage
 .coverage.*
+htmlcov/
 playwright-report/
 test-results/
 *-report.json
@@ -29,7 +29,6 @@ issues.json
 *.sqlite3-*
 .env
 .env.*
-!.env.example
 
 # OS and editor files
 .DS_Store
