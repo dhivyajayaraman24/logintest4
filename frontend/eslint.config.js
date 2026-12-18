@@ -21,7 +21,7 @@ export default [
     },
   },
   {
-    files: ['**/*.test.cjs'],
+    files: ['**/*.test.jsx'],
     languageOptions: {
       globals: { ...globals.browser, ...globals.jest },
     },

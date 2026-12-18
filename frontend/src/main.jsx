@@ -1,16 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-
-function App() {
-  return (
-    <main>
-      <h1>Internal Test Login</h1>
-    </main>
-  );
-}
+import TestLogin from './pages/TestLogin.jsx';
+import './styles/test-login.css';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <TestLogin />
   </StrictMode>,
 );

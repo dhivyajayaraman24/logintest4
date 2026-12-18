@@ -1,0 +1,174 @@
+{
+  "featureId": "FEAT-001",
+  "runtimeData": {
+    "resolution": "The authorized test runner resolves runtimeRef from the same runtime data configured for the backend. An append operation adds suffix to the resolved value without modifying the other field.",
+    "references": {
+      "suppliedTestEmail": "TEST_LOGIN_EXPECTED_EMAIL",
+      "suppliedTestPassword": "TEST_LOGIN_EXPECTED_PASSWORD"
+    }
+  },
+  "api": {
+    "initialState": "The caller is authorized to reach the credential-check API.",
+    "method": "POST",
+    "path": "/api/credential-check",
+    "contentType": "application/json"
+  },
+  "cases": [
+    {
+      "id": "theme-round-trip",
+      "initialState": "Open the home page in the light theme, then obtain an accepted result using the supplied test credentials.",
+      "input": {
+        "email": { "runtimeRef": "suppliedTestEmail" },
+        "password": { "runtimeRef": "suppliedTestPassword" }
+      },
+      "themeChanges": ["dark", "light"],
+      "expectedUi": {
+        "heading": "Test login",
+        "fields": ["Email", "Password"],
+        "passwordMasked": true,
+        "submitLabel": "Check credentials",
+        "explanation": "This check does not sign you in.",
+        "appearances": ["dark", "light"],
+        "valuesPreservedAfterEachChange": true,
+        "feedbackAfterEachChange": "Test credentials accepted."
+      }
+    },
+    {
+      "id": "match",
+      "initialState": "The home page is open with no previous result for the UI scenario; the API caller is authorized for the API scenario.",
+      "input": {
+        "email": { "runtimeRef": "suppliedTestEmail" },
+        "password": { "runtimeRef": "suppliedTestPassword" }
+      },
+      "expectedUi": {
+        "feedback": "Test credentials accepted.",
+        "request": { "method": "POST", "path": "/api/credential-check", "sameOrigin": true },
+        "navigated": false,
+        "signedIn": false
+      },
+      "expectedApi": { "status": 200, "body": { "matched": true } }
+    },
+    {
+      "id": "wrong-email",
+      "initialState": "The UI shows an accepted result for the supplied test credentials; the API variant needs no previous check.",
+      "input": {
+        "email": { "runtimeRef": "suppliedTestEmail", "operation": "append", "suffix": ".invalid" },
+        "password": { "runtimeRef": "suppliedTestPassword" }
+      },
+      "expectedUi": {
+        "feedback": "Test credentials not accepted. Check both fields and try again.",
+        "previousSuccessVisible": false,
+        "fieldFeedback": {}
+      },
+      "expectedApi": { "status": 200, "body": { "matched": false } }
+    },
+    {
+      "id": "wrong-password",
+      "initialState": "The UI shows an accepted result for the supplied test credentials; the API variant needs no previous check.",
+      "input": {
+        "email": { "runtimeRef": "suppliedTestEmail" },
+        "password": { "runtimeRef": "suppliedTestPassword", "operation": "append", "suffix": "-wrong" }
+      },
+      "expectedUi": {
+        "feedback": "Test credentials not accepted. Check both fields and try again.",
+        "previousSuccessVisible": false,
+        "fieldFeedback": {}
+      },
+      "expectedApi": { "status": 200, "body": { "matched": false } }
+    },
+    {
+      "id": "blank-email",
+      "initialState": "The UI shows an accepted result for the supplied test credentials; the API variant needs no previous check.",
+      "input": { "email": "", "password": { "runtimeRef": "suppliedTestPassword" } },
+      "expectedUi": {
+        "feedback": "Fill in the required fields and try again.",
+        "fieldFeedback": { "email": "Enter an email address." },
+        "focusedField": "email",
+        "previousSuccessVisible": false,
+        "checkRequestSent": false
+      },
+      "expectedApi": { "status": 400, "body": { "code": "BLANK_FIELDS", "fields": ["email"] } }
+    },
+    {
+      "id": "blank-password",
+      "initialState": "The UI shows an accepted result for the supplied test credentials; the API variant needs no previous check.",
+      "input": { "email": { "runtimeRef": "suppliedTestEmail" }, "password": "" },
+      "expectedUi": {
+        "feedback": "Fill in the required fields and try again.",
+        "fieldFeedback": { "password": "Enter a password." },
+        "focusedField": "password",
+        "previousSuccessVisible": false,
+        "checkRequestSent": false
+      },
+      "expectedApi": { "status": 400, "body": { "code": "BLANK_FIELDS", "fields": ["password"] } }
+    },
+    {
+      "id": "blank-both",
+      "initialState": "The UI shows an accepted result for the supplied test credentials; the API variant needs no previous check.",
+      "input": { "email": "", "password": "" },
+      "expectedUi": {
+        "feedback": "Fill in the required fields and try again.",
+        "fieldFeedback": { "email": "Enter an email address.", "password": "Enter a password." },
+        "focusedField": "email",
+        "previousSuccessVisible": false,
+        "checkRequestSent": false
+      },
+      "expectedApi": { "status": 400, "body": { "code": "BLANK_FIELDS", "fields": ["email", "password"] } }
+    },
+    {
+      "id": "whitespace-only",
+      "initialState": "The UI shows an accepted result for the supplied test credentials; the API variant needs no previous check.",
+      "input": { "email": "   ", "password": " \u00a0 " },
+      "expectedUi": {
+        "feedback": "Fill in the required fields and try again.",
+        "fieldFeedback": { "email": "Enter an email address.", "password": "Enter a password." },
+        "focusedField": "email",
+        "previousSuccessVisible": false,
+        "checkRequestSent": false
+      },
+      "expectedApi": { "status": 400, "body": { "code": "BLANK_FIELDS", "fields": ["email", "password"] } }
+    },
+    {
+      "id": "service-failure",
+      "initialState": "The UI shows an accepted result, and the supplied test credentials are still entered.",
+      "input": {
+        "email": { "runtimeRef": "suppliedTestEmail" },
+        "password": { "runtimeRef": "suppliedTestPassword" }
+      },
+      "requestSequence": ["fail next check with a network error", "restore service for manual retry"],
+      "expectedUi": {
+        "feedbackAfterFailure": "Could not check credentials. Try again.",
+        "previousSuccessVisibleAfterFailure": false,
+        "manualRetryAvailable": true,
+        "feedbackAfterManualRetry": "Test credentials accepted.",
+        "navigated": false
+      }
+    },
+    {
+      "id": "missing-field",
+      "initialState": "The authorized caller submits a JSON object without a password field.",
+      "input": { "email": { "runtimeRef": "suppliedTestEmail" } },
+      "expectedApi": { "status": 400, "body": { "code": "BLANK_FIELDS", "fields": ["password"] } }
+    },
+    {
+      "id": "malformed-json",
+      "initialState": "The authorized caller sends raw text with the JSON content type.",
+      "rawBody": "{not-json",
+      "expectedApi": { "status": 400, "body": { "code": "INVALID_REQUEST" } }
+    },
+    {
+      "id": "wrong-type",
+      "initialState": "The authorized caller sends a JSON number instead of password text.",
+      "input": { "email": { "runtimeRef": "suppliedTestEmail" }, "password": 42 },
+      "expectedApi": { "status": 400, "body": { "code": "INVALID_REQUEST" } }
+    }
+  ],
+  "scenarios": {
+    "FAC-001": ["theme-round-trip"],
+    "FAC-002": ["match"],
+    "FAC-003": ["wrong-email", "wrong-password"],
+    "FAC-004": ["blank-email", "blank-password", "blank-both", "whitespace-only"],
+    "FAC-005": ["service-failure"],
+    "FAC-006": ["match", "wrong-email", "wrong-password", "blank-email", "blank-password", "blank-both", "whitespace-only", "missing-field", "malformed-json", "wrong-type"]
+  }
+}
